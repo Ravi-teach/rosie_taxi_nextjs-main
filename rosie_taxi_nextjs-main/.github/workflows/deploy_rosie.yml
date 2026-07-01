@@ -1,0 +1,88 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    name: Deploy to Server
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Create .env File
+        run: |
+          cat <<EOL > .env
+          TZ=UTC
+          PORT=${{ vars.PORT }}
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=${{ vars.GOOGLE_MAPS_API_KEY }}
+          NEXT_PUBLIC_BACKEND_URL=${{ vars.BACKEND_URL }}
+          NEXT_PORT=${{ vars.PORT }}
+          EOL
+
+      - name: Prepare Build Archive
+        run: |
+          zip -r build.zip .
+          
+      - name: Deploy Application on Server
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ vars.SERVER_HOST }}
+          username: ${{ vars.SERVER_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: 22
+          command_timeout: 15m
+          script: |
+            rm -rf ${{ vars.DEPLOY_PATH }}
+            mkdir ${{ vars.DEPLOY_PATH }}
+            sudo chown -R ubuntu:ubuntu ${{ vars.DEPLOY_PATH }}
+            sudo chmod -R 755 ${{ vars.DEPLOY_PATH }}
+
+      - name: Upload Build Archive to Server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ vars.SERVER_HOST }}
+          username: ${{ vars.SERVER_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: "build.zip"
+          overwrite: true
+          target: "${{ vars.DEPLOY_PATH }}"
+
+      - name: Unzip on Server
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ vars.SERVER_HOST }}
+          username: ${{ vars.SERVER_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: 22
+          command_timeout: 15m
+          script: |
+            cd ${{ vars.DEPLOY_PATH }}
+            unzip -o build.zip
+            rm build.zip
+
+      - name: Build and Run
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ vars.SERVER_HOST }}
+          username: ${{ vars.SERVER_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: 22
+          command_timeout: 200m
+          stop_script: true
+          script: |
+            source ~/.profile
+            cd ${{ vars.DEPLOY_PATH }}
+            # Install dependencies and build the project
+            echo "Installing dependencies..."
+            npm install
+            echo "Building the project..."
+            npm run build
+            
+            pm2 stop rosie_nextjs
+            pm2 delete rosie_nextjs
+            pm2 start "npm start"

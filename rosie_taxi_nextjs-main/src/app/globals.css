@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body,
+.text-base,
+p {
+  line-height: 1.7 !important;
+}
+p,
+a {
+  font-size: 16px !important;
+}
+.react-datepicker {
+  display: block !important;
+}
+h1,h2,h3,h4,h5,h6 {
+ line-height: 1.2 !important;
+}
+.swiper-button-next::after, .swiper-button-prev::after {
+     font-size: 24px !important;
+}

@@ -1,0 +1,9 @@
+# *
+User-agent: *
+Allow: /
+
+# Host
+Host: https://rosietaxicab.com/
+
+# Sitemaps
+Sitemap: https://rosietaxicab.com/sitemap.xml
